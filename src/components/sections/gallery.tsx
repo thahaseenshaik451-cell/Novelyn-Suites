@@ -5,7 +5,6 @@ import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { galleryImages } from '@/lib/data';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
@@ -21,7 +20,17 @@ export default function Gallery({ preview = false }: { preview?: boolean }) {
     return () => clearTimeout(timer);
   }, []);
 
-  const imagesToShow = preview ? galleryImages.slice(0, 4) : galleryImages;
+  const galleryImageIds = [
+    'gallery-pool',
+    'gallery-lobby',
+    'gallery-beach-sunset',
+    'gallery-dining',
+    'gallery-suite-view',
+    'gallery-exterior',
+    'gallery-spa',
+  ];
+
+  const imagesToShow = preview ? galleryImageIds.slice(0, 4) : galleryImageIds;
   const imagePlaceholders = imagesToShow.map(id => PlaceHolderImages.find(img => img.id === id)).filter(Boolean);
 
   const galleryLayout = [

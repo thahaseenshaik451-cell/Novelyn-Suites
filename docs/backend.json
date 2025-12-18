@@ -197,6 +197,37 @@
         "username",
         "email"
       ]
+    },
+    "Contact": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Contact",
+      "type": "object",
+      "description": "Represents a contact form submission.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the contact message."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the person submitting the form."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email of the person submitting the form.",
+          "format": "email"
+        },
+        "message": {
+          "type": "string",
+          "description": "The message content."
+        },
+        "submittedAt": {
+          "type": "string",
+          "description": "Timestamp when the form was submitted.",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "name", "email", "message", "submittedAt"]
     }
   },
   "auth": {
@@ -270,8 +301,24 @@
             }
           ]
         }
+      },
+      {
+        "path": "/contacts/{contactId}",
+        "definition": {
+          "entityName": "Contact",
+          "schema": {
+            "$ref": "#/backend/entities/Contact"
+          },
+          "description": "Stores contact form submissions from the website.",
+          "params": [
+            {
+              "name": "contactId",
+              "description": "Unique identifier for the contact message."
+            }
+          ]
+        }
       }
     ],
-    "reasoning": "The Firestore data structure is designed to manage rooms, bookings, and reviews for Novelyn Suites, while also providing an admin panel. This structure prioritizes clear authorization and efficient data retrieval.\n\n**Authorization Independence:**\n\n*   **Rooms:** Rooms are globally accessible but managed exclusively by administrators. No authorization context is needed within room documents themselves, simplifying security rules.\n*   **Bookings:** Bookings are stored under a top-level `/bookings` collection. While bookings are associated with specific rooms, any room-specific information required for booking management (e.g., price) should be duplicated within the booking document itself. This avoids the need for `get()` calls to the `/rooms` collection during booking creation or modification.\n*   **Reviews:** Reviews include the `roomId` and are stored in a top-level `/reviews` collection. The `approved` status allows admins to control which reviews are displayed. No other authorization is present on the Review.\n*   **Admin Users:** Admin users are managed through the `/roles_admin/{uid}` collection. The existence of a document at this path grants admin privileges. This is a simple and secure approach.\n\n**QAPs (Rules are not Filters):**\n\n*   **Rooms:** List operations are allowed for everyone, but create, update, and delete operations are restricted to admins. This is achieved using the `/roles_admin/{uid}` collection to verify admin status.\n*   **Bookings:** List operations are not particularly important, but create will have to be available for every logged in user.\n     *   Admins have full CRUD access.\n*   **Reviews:** Read access is open, but write access is restricted to allow only signed-in users to post reviews, and only admins to approve them. This is facilitated by the 'approved' field and the admin role check.\n\nThis structure achieves Authorization Independence by denormalizing access control information and supports the required QAPs by segregating data based on access requirements and using a dedicated collection (`/roles_admin`) for managing admin privileges. The design simplifies security rules and ensures efficient data retrieval."
+    "reasoning": "The Firestore data structure is designed to manage rooms, bookings, reviews, and contact messages for Novelyn Suites, while also providing an admin panel. This structure prioritizes clear authorization and efficient data retrieval.\n\n**Authorization Independence:**\n\n*   **Rooms:** Rooms are globally accessible but managed exclusively by administrators. No authorization context is needed within room documents themselves, simplifying security rules.\n*   **Bookings:** Bookings are stored under a top-level `/bookings` collection. While bookings are associated with specific rooms, any room-specific information required for booking management (e.g., price) should be duplicated within the booking document itself. This avoids the need for `get()` calls to the `/rooms` collection during booking creation or modification.\n*   **Reviews:** Reviews include the `roomId` and are stored in a top-level `/reviews` collection. The `approved` status allows admins to control which reviews are displayed. No other authorization is present on the Review.\n*   **Admin Users:** Admin users are managed through the `/roles_admin/{uid}` collection. The existence of a document at this path grants admin privileges. This is a simple and secure approach.\n*   **Contacts:** Contact messages are stored in a top-level `/contacts` collection. Only admins can read these messages, while anyone can submit them.\n\n**QAPs (Rules are not Filters):**\n\n*   **Rooms:** List operations are allowed for everyone, but create, update, and delete operations are restricted to admins. This is achieved using the `/roles_admin/{uid}` collection to verify admin status.\n*   **Bookings:** List operations are allowed for any signed-in user, but create will have to be available for every logged in user. Admins have full CRUD access.\n*   **Reviews:** Read access is open, but write access is restricted to allow only signed-in users to post reviews, and only admins to approve them. This is facilitated by the 'approved' field and the admin role check.\n*   **Contacts:** Anyone can create (submit) a contact message. Only admins can list, get, update, or delete them.\n\nThis structure achieves Authorization Independence by denormalizing access control information and supports the required QAPs by segregating data based on access requirements and using a dedicated collection (`/roles_admin`) for managing admin privileges. The design simplifies security rules and ensures efficient data retrieval."
   }
 }

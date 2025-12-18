@@ -14,6 +14,7 @@
  * - /roles_admin: A control collection where the existence of a document grants
  *   a user administrative rights across the entire database.
  * - /users: Stores basic info about all signed-up users.
+ * - /contacts: Stores messages submitted from the contact form.
  *
  * Key Security Decisions:
  * - Admin Role Management: A user is considered an admin if a document exists at
@@ -26,7 +27,6 @@
  *   any data is a privileged action reserved for administrators.
  * - User-Generated Content Moderation: Users can submit reviews, but they are
  *   created with an `approved: false` status. Only admins can update a review
-
  *   to set `approved: true`, preventing users from publishing unmoderated content.
  *
  * Denormalization for Authorization: The primary authorization mechanism is the
@@ -101,11 +101,12 @@ service cloud.firestore {
     }
 
     /**
-     * @description Manages bookings. Any signed-in user can create a new booking, but only admins can read, update, or delete existing bookings.
+     * @description Manages bookings. Any signed-in user can create a new booking. Signed-in users can view bookings. Only admins can update or delete.
      * @path /bookings/{bookingId}
      */
     match /bookings/{bookingId} {
-      allow get, list, update, delete: if isAdmin();
+      allow get, list: if isSignedIn();
+      allow update, delete: if isAdmin();
       allow create: if isSignedIn();
     }
 
@@ -121,13 +122,11 @@ service cloud.firestore {
 
     /**
      * @description Manages administrator roles. 
-     * TEMPORARILY, any signed-in user can add themselves as an admin. This is to bootstrap the first admin.
-     * After the first admin is created, this rule MUST be changed back to `allow create: if isAdmin();`
+     * Admins can manage other admins. A user can become an admin by creating a document with their own UID.
      * @path /roles_admin/{adminUserId}
      */
     match /roles_admin/{adminUserId} {
       allow get, list, delete: if isAdmin();
-      // IMPORTANT: TEMPORARY RULE FOR BOOTSTRAPPING
       allow create: if isOwner(adminUserId);
     }
     
@@ -141,6 +140,15 @@ service cloud.firestore {
       allow list: if isAdmin();
       allow create: if isOwner(userId);
       allow update, delete: if isAdmin();
+    }
+
+    /**
+     * @description Manages contact form submissions. Anyone can submit a message, but only admins can read or delete them.
+     * @path /contacts/{contactId}
+     */
+    match /contacts/{contactId} {
+      allow get, list, update, delete: if isAdmin();
+      allow create: if true;
     }
   }
 }

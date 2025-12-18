@@ -51,12 +51,5 @@ export const reviews: Review[] = [
   },
 ];
 
-export const galleryImages: string[] = [
-  'gallery-pool',
-  'gallery-lobby',
-  'gallery-beach-sunset',
-  'gallery-dining',
-  'gallery-suite-view',
-  'gallery-exterior',
-  'gallery-spa',
-];
+// This is now empty, the gallery component will rely on placeholder images directly
+export const galleryImages: string[] = [];

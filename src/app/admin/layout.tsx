@@ -10,6 +10,7 @@ import {
   Star,
   Users,
   LogOut,
+  Mail,
 } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { getAuth, signOut } from 'firebase/auth';
@@ -40,6 +41,7 @@ const navLinks = [
   { href: '/admin/bookings', label: 'Bookings', icon: CalendarCheck },
   { href: '/admin/reviews', label: 'Reviews', icon: Star },
   { href: '/admin/users', label: 'Users', icon: Users },
+  { href: '/admin/inbox', label: 'Inbox', icon: Mail },
 ];
 
 export default function AdminLayout({
