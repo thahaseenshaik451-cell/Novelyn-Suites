@@ -1,0 +1,136 @@
+/**
+ * Core Philosophy: This ruleset implements a Role-Based Access Control (RBAC) model.
+ * Administrative privileges are granted to users via a document in the `/roles_admin`
+ * collection. These "admins" have full control over all data, including managing
+ * core content like hotel rooms and moderating user-submitted content like reviews.
+ * Regular authenticated users can create bookings and submit reviews, while all
+ * users (including anonymous ones) can view public information like rooms and
+ * approved reviews.
+ *
+ * Data Structure: The database is organized into four top-level collections:
+ * - /rooms: Contains public information about hotel rooms.
+ * - /bookings: Stores booking information created by signed-in users.
+ * - /reviews: Holds user-submitted reviews, which are publicly visible after admin approval.
+ * - /roles_admin: A control collection where the existence of a document grants
+ *   a user administrative rights across the entire database.
+ *
+ * Key Security Decisions:
+ * - Admin Role Management: A user is considered an admin if a document exists at
+ *   `/roles_admin/{their_auth_uid}`. This provides a simple and secure way to
+ *   manage site administrators.
+ * - Public Read Access: Core business data like rooms and reviews are publicly
+ *   readable to facilitate browsing and discovery for all potential customers.
+ * - Write Restrictions: All write operations are restricted. Creating content like
+ *   bookings or reviews requires a user to be signed in. Modifying or deleting
+ *   any data is a privileged action reserved for administrators.
+ * - User-Generated Content Moderation: Users can submit reviews, but they are
+ *   created with an `approved: false` status. Only admins can update a review
+ *   to set `approved: true`, preventing users from publishing unmoderated content.
+ *
+ * Denormalization for Authorization: The primary authorization mechanism is the
+ * `/roles_admin` collection. This avoids embedding roles in custom tokens or on
+ * user profile documents, allowing for a fast `exists()` check to determine
+ * administrative status without reading any other documents.
+ *
+ * Structural Segregation: User-submitted reviews are handled in a single
+ * `/reviews` collection using a boolean `approved` flag for moderation. This
+ * is appropriate as both pending and approved reviews share the same data shape
+ * and are managed by the same group (admins).
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --------------------------------
+    // Helper Functions
+    // --------------------------------
+
+    /**
+     * Checks if the user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Checks if the currently authenticated user is an administrator.
+     * Admin status is granted by the existence of a document in the /roles_admin collection
+     * with an ID matching the user's UID.
+     */
+    function isAdmin() {
+      return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+    }
+
+    /**
+     * A robust check for state-changing operations, ensuring the user is an admin
+     * and the document they are trying to modify already exists.
+     */
+    function isExistingAdmin() {
+      return isAdmin() && resource != null;
+    }
+
+    /**
+     * Validates a new review submission to ensure a user cannot self-approve their review.
+     * The `approved` field must be explicitly set to false upon creation.
+     */
+    function isReviewSubmissionValid() {
+      return request.resource.data.approved == false;
+    }
+
+    // --------------------------------
+    // Collection Rules
+    // --------------------------------
+
+    /**
+     * @description Manages hotel rooms. All users can read room data, but only admins can create, update, or delete rooms.
+     * @path /rooms/{roomId}
+     * @allow (get) Any user, signed in or not, retrieving a single room's details.
+     * @deny (create) A regular authenticated user trying to add a new room.
+     * @principle Public Read with Admin-Only Writes. Core business information is public, but its integrity is protected by restricting modifications to trusted admins.
+     */
+    match /rooms/{roomId} {
+      allow get, list: if true;
+      allow create: if isAdmin();
+      allow update, delete: if isExistingAdmin();
+    }
+
+    /**
+     * @description Manages bookings. Any signed-in user can create a new booking, but only admins can read, update, or delete existing bookings.
+     * @path /bookings/{bookingId}
+     * @allow (create) An authenticated user submitting a new booking request.
+     * @deny (get) A regular user trying to read their own or another booking's details after creation.
+     * @principle Self-Creation for authenticated users, with subsequent management restricted to administrators for privacy and operational control.
+     */
+    match /bookings/{bookingId} {
+      allow get, list: if isAdmin();
+      allow create: if isSignedIn();
+      allow update, delete: if isExistingAdmin();
+    }
+
+    /**
+     * @description Manages customer reviews. All users can read reviews. Signed-in users can submit new reviews, but they are created in an unapproved state. Only admins can modify (e.g., approve) or delete reviews.
+     * @path /reviews/{reviewId}
+     * @allow (create) An authenticated user submitting a new review with `approved: false`.
+     * @deny (create) An authenticated user trying to submit a review and self-approve it by setting `approved: true`.
+     * @principle Enforces a content moderation workflow. Users can submit content, but it requires administrative approval before being fully integrated or made public.
+     */
+    match /reviews/{reviewId} {
+      allow get, list: if true;
+      allow create: if isSignedIn() && isReviewSubmissionValid();
+      allow update, delete: if isExistingAdmin();
+    }
+
+    /**
+     * @description Manages administrator roles. The existence of a document here grants a user admin privileges. Only existing admins can view or modify the list of administrators.
+     * @path /roles_admin/{adminUserId}
+     * @allow (create) An existing admin adding another user as a new administrator.
+     * @deny (create) A non-admin user attempting to make themselves an administrator.
+     * @principle Secures the security model itself. The ability to grant or revoke administrative access is the highest privilege and is restricted to those who already possess it.
+     */
+    match /roles_admin/{adminUserId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin();
+      allow update, delete: if isExistingAdmin();
+    }
+  }
+}

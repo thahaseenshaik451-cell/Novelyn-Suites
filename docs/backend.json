@@ -1,0 +1,277 @@
+{
+  "entities": {
+    "Room": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Room",
+      "type": "object",
+      "description": "Represents a room at Novelyn Suites.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the room."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the room (e.g., Deluxe Suite)."
+        },
+        "description": {
+          "type": "string",
+          "description": "Detailed description of the room."
+        },
+        "images": {
+          "type": "array",
+          "description": "Array of image URLs for the room.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "amenities": {
+          "type": "array",
+          "description": "Array of amenities offered in the room.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "pricePerNight": {
+          "type": "number",
+          "description": "Price of the room per night."
+        },
+        "maxOccupancy": {
+          "type": "number",
+          "description": "Maximum number of guests allowed in the room."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "images",
+        "amenities",
+        "pricePerNight",
+        "maxOccupancy"
+      ]
+    },
+    "Booking": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Booking",
+      "type": "object",
+      "description": "Represents a booking made by a customer.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the booking."
+        },
+        "roomId": {
+          "type": "string",
+          "description": "Reference to Room. (Relationship: Room 1:N Booking)"
+        },
+        "customerName": {
+          "type": "string",
+          "description": "Name of the customer who made the booking."
+        },
+        "customerEmail": {
+          "type": "string",
+          "description": "Email of the customer who made the booking.",
+          "format": "email"
+        },
+        "checkInDate": {
+          "type": "string",
+          "description": "Check-in date for the booking.",
+          "format": "date-time"
+        },
+        "checkOutDate": {
+          "type": "string",
+          "description": "Check-out date for the booking.",
+          "format": "date-time"
+        },
+        "numberOfGuests": {
+          "type": "number",
+          "description": "Number of guests for the booking."
+        },
+        "totalPrice": {
+          "type": "number",
+          "description": "Total price for the booking."
+        },
+        "bookingDate": {
+          "type": "string",
+          "description": "Date the booking was made.",
+          "format": "date-time"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "description": "Payment method used for the booking (e.g., UPI, Credit Card)."
+        },
+        "confirmationNumber": {
+          "type": "string",
+          "description": "Confirmation number for the booking."
+        }
+      },
+      "required": [
+        "id",
+        "roomId",
+        "customerName",
+        "customerEmail",
+        "checkInDate",
+        "checkOutDate",
+        "numberOfGuests",
+        "totalPrice",
+        "bookingDate",
+        "paymentMethod",
+        "confirmationNumber"
+      ]
+    },
+    "Review": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Review",
+      "type": "object",
+      "description": "Represents a customer review for Novelyn Suites.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the review."
+        },
+        "roomId": {
+          "type": "string",
+          "description": "Reference to Room. (Relationship: Room 1:N Review)"
+        },
+        "customerName": {
+          "type": "string",
+          "description": "Name of the customer who wrote the review."
+        },
+        "rating": {
+          "type": "number",
+          "description": "Star rating given by the customer (e.g., 1 to 5)."
+        },
+        "comment": {
+          "type": "string",
+          "description": "Text comment provided by the customer."
+        },
+        "stayDate": {
+          "type": "string",
+          "description": "Date of the customer's stay.",
+          "format": "date-time"
+        },
+        "submissionDate": {
+          "type": "string",
+          "description": "Date the review was submitted.",
+          "format": "date-time"
+        },
+        "approved": {
+          "type": "boolean",
+          "description": "Indicates whether the review has been approved by an admin."
+        }
+      },
+      "required": [
+        "id",
+        "roomId",
+        "customerName",
+        "rating",
+        "comment",
+        "stayDate",
+        "submissionDate",
+        "approved"
+      ]
+    },
+    "AdminUser": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "AdminUser",
+      "type": "object",
+      "description": "Represents an administrator user for managing the website.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the admin user."
+        },
+        "username": {
+          "type": "string",
+          "description": "Username of the admin user."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the admin user.",
+          "format": "email"
+        }
+      },
+      "required": [
+        "id",
+        "username",
+        "email"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/rooms/{roomId}",
+        "definition": {
+          "entityName": "Room",
+          "schema": {
+            "$ref": "#/backend/entities/Room"
+          },
+          "description": "Stores room information. Requires admin privileges for create, update, and delete operations.",
+          "params": [
+            {
+              "name": "roomId",
+              "description": "Unique identifier for the room."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/bookings/{bookingId}",
+        "definition": {
+          "entityName": "Booking",
+          "schema": {
+            "$ref": "#/backend/entities/Booking"
+          },
+          "description": "Stores booking information.  Includes denormalized data (if necessary) from the associated room to ensure authorization independence.",
+          "params": [
+            {
+              "name": "bookingId",
+              "description": "Unique identifier for the booking."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/reviews/{reviewId}",
+        "definition": {
+          "entityName": "Review",
+          "schema": {
+            "$ref": "#/backend/entities/Review"
+          },
+          "description": "Stores customer reviews. Includes the 'approved' field for admin moderation.",
+          "params": [
+            {
+              "name": "reviewId",
+              "description": "Unique identifier for the review."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/roles_admin/{adminUserId}",
+        "definition": {
+          "entityName": "AdminUser",
+          "schema": {
+            "$ref": "#/backend/entities/AdminUser"
+          },
+          "description": "Marks a user as an administrator. Existence of a document at this path grants admin privileges.",
+          "params": [
+            {
+              "name": "adminUserId",
+              "description": "The Firebase UID of the administrator."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore data structure is designed to manage rooms, bookings, and reviews for Novelyn Suites, while also providing an admin panel. This structure prioritizes clear authorization and efficient data retrieval.\n\n**Authorization Independence:**\n\n*   **Rooms:** Rooms are globally accessible but managed exclusively by administrators. No authorization context is needed within room documents themselves, simplifying security rules.\n*   **Bookings:** Bookings are stored under a top-level `/bookings` collection. While bookings are associated with specific rooms, any room-specific information required for booking management (e.g., price) should be duplicated within the booking document itself. This avoids the need for `get()` calls to the `/rooms` collection during booking creation or modification.\n*   **Reviews:** Reviews include the `roomId` and are stored in a top-level `/reviews` collection. The `approved` status allows admins to control which reviews are displayed. No other authorization is present on the Review.\n*   **Admin Users:** Admin users are managed through the `/roles_admin/{uid}` collection. The existence of a document at this path grants admin privileges. This is a simple and secure approach.\n\n**QAPs (Rules are not Filters):**\n\n*   **Rooms:** List operations are allowed for everyone, but create, update, and delete operations are restricted to admins. This is achieved using the `/roles_admin/{uid}` collection to verify admin status.\n*   **Bookings:** List operations are not particularly important, but create will have to be available for every logged in user.\n     *   Admins have full CRUD access.\n*   **Reviews:** Read access is open, but write access is restricted to allow only signed-in users to post reviews, and only admins to approve them. This is facilitated by the 'approved' field and the admin role check.\n\nThis structure achieves Authorization Independence by denormalizing access control information and supports the required QAPs by segregating data based on access requirements and using a dedicated collection (`/roles_admin`) for managing admin privileges. The design simplifies security rules and ensures efficient data retrieval."
+  }
+}
