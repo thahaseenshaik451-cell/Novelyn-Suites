@@ -39,6 +39,7 @@ const navLinks = [
   { href: '/admin/rooms', label: 'Rooms', icon: BedDouble },
   { href: '/admin/bookings', label: 'Bookings', icon: CalendarCheck },
   { href: '/admin/reviews', label: 'Reviews', icon: Star },
+  { href: '/admin/users', label: 'Users', icon: Users },
 ];
 
 export default function AdminLayout({

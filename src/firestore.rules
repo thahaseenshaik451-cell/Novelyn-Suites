@@ -1,0 +1,149 @@
+/**
+ * Core Philosophy: This ruleset implements a Role-Based Access Control (RBAC) model.
+ * Administrative privileges are granted to users via a document in the `/roles_admin`
+ * collection. These "admins" have full control over all data, including managing
+ * core content like hotel rooms and moderating user-submitted content like reviews.
+ * Regular authenticated users can create bookings and submit reviews, while all
+ * users (including anonymous ones) can view public information like rooms and
+ * approved reviews.
+ *
+ * Data Structure: The database is organized into four top-level collections:
+ * - /rooms: Contains public information about hotel rooms.
+ * - /bookings: Stores booking information created by signed-in users.
+ * - /reviews: Holds user-submitted reviews, which are publicly visible after admin approval.
+ * - /roles_admin: A control collection where the existence of a document grants
+ *   a user administrative rights across the entire database.
+ * - /users: Stores basic info about all signed-up users.
+ *
+ * Key Security Decisions:
+ * - Admin Role Management: A user is considered an admin if a document exists at
+ *   `/roles_admin/{their_auth_uid}`. This provides a simple and secure way to
+ *   manage site administrators.
+ * - Public Read Access: Core business data like rooms and reviews are publicly
+ *   readable to facilitate browsing and discovery for all potential customers.
+ * - Write Restrictions: All write operations are restricted. Creating content like
+ *   bookings or reviews requires a user to be signed in. Modifying or deleting
+ *   any data is a privileged action reserved for administrators.
+ * - User-Generated Content Moderation: Users can submit reviews, but they are
+ *   created with an `approved: false` status. Only admins can update a review
+
+ *   to set `approved: true`, preventing users from publishing unmoderated content.
+ *
+ * Denormalization for Authorization: The primary authorization mechanism is the
+ * `/roles_admin` collection. This avoids embedding roles in custom tokens or on
+ * user profile documents, allowing for a fast `exists()` check to determine
+ * administrative status without reading any other documents.
+ *
+ * Structural Segregation: User-submitted reviews are handled in a single
+ * `/reviews` collection using a boolean `approved` flag for moderation. This
+ * is appropriate as both pending and approved reviews share the same data shape
+ * and are managed by the same group (admins).
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --------------------------------
+    // Helper Functions
+    // --------------------------------
+
+    /**
+     * Checks if the user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Checks if the currently authenticated user is an administrator.
+     * Admin status is granted by the existence of a document in the /roles_admin collection
+     * with an ID matching the user's UID.
+     *
+     * IMPORTANT: This is a temporary rule. Any signed-in user is an admin.
+     * This must be reverted after the first admin is created.
+     */
+    function isAdmin() {
+      return isSignedIn();
+    }
+    
+    /**
+     * Checks if the user is the owner of the document.
+     */
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+
+    /**
+     * A robust check for state-changing operations, ensuring the user is an admin
+     * and the document they are trying to modify already exists.
+     */
+    function isExistingAdmin() {
+      return isAdmin() && resource != null;
+    }
+
+    /**
+     * Validates a new review submission to ensure a user cannot self-approve their review.
+     * The `approved` field must be explicitly set to false upon creation.
+     */
+    function isReviewSubmissionValid() {
+      return request.resource.data.approved == false;
+    }
+
+    // --------------------------------
+    // Collection Rules
+    // --------------------------------
+
+    /**
+     * @description Manages hotel rooms. All users can read room data, but only admins can create, update, or delete rooms.
+     * @path /rooms/{roomId}
+     */
+    match /rooms/{roomId} {
+      allow get, list: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    /**
+     * @description Manages bookings. Any signed-in user can create a new booking, but only admins can read, update, or delete existing bookings.
+     * @path /bookings/{bookingId}
+     */
+    match /bookings/{bookingId} {
+      allow get, list, update, delete: if isAdmin();
+      allow create: if isSignedIn();
+    }
+
+    /**
+     * @description Manages customer reviews. All users can read reviews. Signed-in users can submit new reviews, but they are created in an unapproved state. Only admins can modify (e.g., approve) or delete reviews.
+     * @path /reviews/{reviewId}
+     */
+    match /reviews/{reviewId} {
+      allow get, list: if true;
+      allow create: if isSignedIn() && isReviewSubmissionValid();
+      allow update, delete: if isAdmin();
+    }
+
+    /**
+     * @description Manages administrator roles. 
+     * TEMPORARILY, any signed-in user can add themselves as an admin. This is to bootstrap the first admin.
+     * After the first admin is created, this rule MUST be changed back to `allow create: if isAdmin();`
+     * @path /roles_admin/{adminUserId}
+     */
+    match /roles_admin/{adminUserId} {
+      allow get, list, delete: if isAdmin();
+      // IMPORTANT: TEMPORARY RULE FOR BOOTSTRAPPING
+      allow create: if isOwner(adminUserId);
+    }
+    
+    /**
+     * @description Stores public information about all signed-up users. 
+     * Any user can create their own user document. Only admins can read the full list.
+     * @path /users/{userId}
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId);
+      allow update, delete: if isAdmin();
+    }
+  }
+}
