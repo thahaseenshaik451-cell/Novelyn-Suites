@@ -58,12 +58,9 @@ service cloud.firestore {
      * Checks if the currently authenticated user is an administrator.
      * Admin status is granted by the existence of a document in the /roles_admin collection
      * with an ID matching the user's UID.
-     *
-     * IMPORTANT: This is a temporary rule. Any signed-in user is an admin.
-     * This must be reverted after the first admin is created.
      */
     function isAdmin() {
-      return isSignedIn();
+      return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
     }
     
     /**
@@ -104,11 +101,12 @@ service cloud.firestore {
     }
 
     /**
-     * @description Manages bookings. Any signed-in user can create a new booking, but only admins can read, update, or delete existing bookings.
+     * @description Manages bookings. Any signed-in user can create a new booking. Signed-in users (admins) can view bookings. Only admins can update or delete.
      * @path /bookings/{bookingId}
      */
     match /bookings/{bookingId} {
-      allow get, list, update, delete: if isAdmin();
+      allow get, list: if isSignedIn();
+      allow update, delete: if isAdmin();
       allow create: if isSignedIn();
     }
 
