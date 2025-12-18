@@ -1,3 +1,5 @@
+'use client';
+
 import {
   Card,
   CardContent,
@@ -14,27 +16,17 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection } from 'firebase/firestore';
+import { format } from 'date-fns';
 
 export default function BookingsPage() {
-  // Placeholder data
-  const bookings = [
-    {
-      id: '1',
-      customerName: 'John Doe',
-      roomName: 'Deluxe Suite',
-      checkIn: '2024-08-15',
-      checkOut: '2024-08-20',
-      status: 'Confirmed',
-    },
-    {
-      id: '2',
-      customerName: 'Jane Smith',
-      roomName: 'Family Apartment',
-      checkIn: '2024-08-18',
-      checkOut: '2024-08-22',
-      status: 'Pending',
-    },
-  ];
+  const firestore = useFirestore();
+  const bookingsQuery = useMemoFirebase(
+    () => (firestore ? collection(firestore, 'bookings') : null),
+    [firestore]
+  );
+  const { data: bookings, isLoading } = useCollection(bookingsQuery);
 
   return (
     <Card>
@@ -47,22 +39,40 @@ export default function BookingsPage() {
           <TableHeader>
             <TableRow>
               <TableHead>Customer</TableHead>
-              <TableHead>Room</TableHead>
+              <TableHead>Email</TableHead>
               <TableHead>Check-in</TableHead>
               <TableHead>Check-out</TableHead>
-              <TableHead>Status</TableHead>
+              <TableHead>Confirmation #</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {bookings.map((booking) => (
+            {isLoading && (
+              <TableRow>
+                <TableCell colSpan={5} className="text-center">
+                  Loading bookings...
+                </TableCell>
+              </TableRow>
+            )}
+            {!isLoading && bookings?.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={5} className="text-center">
+                  No bookings found.
+                </TableCell>
+              </TableRow>
+            )}
+            {bookings?.map((booking) => (
               <TableRow key={booking.id}>
                 <TableCell>{booking.customerName}</TableCell>
-                <TableCell>{booking.roomName}</TableCell>
-                <TableCell>{booking.checkIn}</TableCell>
-                <TableCell>{booking.checkOut}</TableCell>
+                <TableCell>{booking.customerEmail}</TableCell>
                 <TableCell>
-                  <Badge variant={booking.status === 'Confirmed' ? 'default' : 'secondary'}>
-                    {booking.status}
+                  {format(new Date(booking.checkInDate), 'PPP')}
+                </TableCell>
+                <TableCell>
+                  {format(new Date(booking.checkOutDate), 'PPP')}
+                </TableCell>
+                <TableCell>
+                  <Badge variant={'secondary'}>
+                    {booking.confirmationNumber}
                   </Badge>
                 </TableCell>
               </TableRow>

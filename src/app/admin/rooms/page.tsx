@@ -1,3 +1,5 @@
+'use client';
+
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -23,10 +25,31 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import Image from 'next/image';
-import { rooms } from '@/lib/data';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection } from 'firebase/firestore';
 
 export default function RoomsPage() {
+  const firestore = useFirestore();
+  const roomsQuery = useMemoFirebase(
+    () => (firestore ? collection(firestore, 'rooms') : null),
+    [firestore]
+  );
+  const { data: rooms, isLoading } = useCollection(roomsQuery);
+
+  // This is a temporary lookup to associate rooms with images from the placeholder file.
+  // In a real app, the image URL would likely be stored directly in the room document.
+  const getImageForRoom = (roomId: string) => {
+    // A simple mapping logic, you can adjust as needed.
+    const imageMap: { [key: string]: string } = {
+      'deluxe-suite': 'room-deluxe',
+      'family-apartment': 'room-family',
+      'honeymoon-bungalow': 'room-honeymoon',
+    };
+    const imageId = imageMap[roomId] || 'room-deluxe'; // fallback
+    return PlaceHolderImages.find((p) => p.id === imageId);
+  };
+
   return (
     <Card>
       <CardHeader>
@@ -58,22 +81,40 @@ export default function RoomsPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rooms.map((room) => {
-              const image = PlaceHolderImages.find(p => p.id === room.imageId);
+            {isLoading && (
+              <TableRow>
+                <TableCell colSpan={5} className="text-center">
+                  Loading rooms...
+                </TableCell>
+              </TableRow>
+            )}
+            {!isLoading && rooms?.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={5} className="text-center">
+                  No rooms found.
+                </TableCell>
+              </TableRow>
+            )}
+            {rooms?.map((room) => {
+              const image = getImageForRoom(room.id);
               return (
                 <TableRow key={room.id}>
                   <TableCell className="hidden sm:table-cell">
-                    {image && <Image
-                      alt={room.name}
-                      className="aspect-square rounded-md object-cover"
-                      height="64"
-                      src={image.imageUrl}
-                      width="64"
-                    />}
+                    {image && (
+                      <Image
+                        alt={room.name}
+                        className="aspect-square rounded-md object-cover"
+                        height="64"
+                        src={image.imageUrl}
+                        width="64"
+                      />
+                    )}
                   </TableCell>
                   <TableCell className="font-medium">{room.name}</TableCell>
-                  <TableCell>{room.price}</TableCell>
-                  <TableCell className="hidden md:table-cell">2-4 Guests</TableCell>
+                  <TableCell>${room.pricePerNight} / night</TableCell>
+                  <TableCell className="hidden md:table-cell">
+                    {room.maxOccupancy} Guests
+                  </TableCell>
                   <TableCell>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
@@ -94,7 +135,7 @@ export default function RoomsPage() {
                     </DropdownMenu>
                   </TableCell>
                 </TableRow>
-              )
+              );
             })}
           </TableBody>
         </Table>

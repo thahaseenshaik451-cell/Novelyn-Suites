@@ -3,8 +3,8 @@
 import { useState } from 'react';
 import { Star, MessageSquarePlus } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { formatDistanceToNow } from 'date-fns';
 
-import { reviews as reviewData } from '@/lib/data';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -29,9 +29,16 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useToast } from '@/hooks/use-toast';
+import {
+  addDocumentNonBlocking,
+  useCollection,
+  useFirestore,
+  useMemoFirebase,
+} from '@/firebase';
+import { collection, query, where, serverTimestamp } from 'firebase/firestore';
 
 const reviewSchema = z.object({
-  name: z.string().min(2, 'Name must be at least 2 characters.'),
+  customerName: z.string().min(2, 'Name must be at least 2 characters.'),
   rating: z.number().min(1, 'Please select a rating.').max(5),
   comment: z.string().min(10, 'Comment must be at least 10 characters.'),
 });
@@ -40,7 +47,12 @@ function StarRating({ rating }: { rating: number }) {
   return (
     <div className="flex items-center gap-0.5 text-accent">
       {[...Array(5)].map((_, i) => (
-        <Star key={i} className={`h-5 w-5 ${i < rating ? 'fill-current' : 'text-gray-300'}`} />
+        <Star
+          key={i}
+          className={`h-5 w-5 ${
+            i < rating ? 'fill-current' : 'text-gray-300'
+          }`}
+        />
       ))}
     </div>
   );
@@ -48,16 +60,29 @@ function StarRating({ rating }: { rating: number }) {
 
 function ReviewForm({ setOpen }: { setOpen: (open: boolean) => void }) {
   const { toast } = useToast();
+  const firestore = useFirestore();
+
   const form = useForm<z.infer<typeof reviewSchema>>({
     resolver: zodResolver(reviewSchema),
-    defaultValues: { name: '', rating: 0, comment: '' },
+    defaultValues: { customerName: '', rating: 0, comment: '' },
   });
 
-  function onSubmit(values: z.infer<typeof reviewSchema>) {
-    console.log(values);
+  async function onSubmit(values: z.infer<typeof reviewSchema>) {
+    if (!firestore) return;
+    const reviewsCol = collection(firestore, 'reviews');
+    addDocumentNonBlocking(reviewsCol, {
+      ...values,
+      approved: false,
+      submissionDate: serverTimestamp(),
+      // In a real app, you'd associate this with a room and stay
+      roomId: 'deluxe-suite',
+      stayDate: new Date().toISOString(),
+    });
+
     toast({
       title: 'Review Submitted!',
-      description: 'Thank you for your feedback. Your review is pending approval.',
+      description:
+        'Thank you for your feedback. Your review is pending approval.',
     });
     form.reset();
     setOpen(false);
@@ -68,7 +93,7 @@ function ReviewForm({ setOpen }: { setOpen: (open: boolean) => void }) {
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
         <FormField
           control={form.control}
-          name="name"
+          name="customerName"
           render={({ field }) => (
             <FormItem>
               <FormLabel>Your Name</FormLabel>
@@ -90,7 +115,9 @@ function ReviewForm({ setOpen }: { setOpen: (open: boolean) => void }) {
                   {[...Array(5)].map((_, i) => (
                     <Star
                       key={i}
-                      className={`h-8 w-8 cursor-pointer text-accent transition-colors ${i < field.value ? 'fill-current' : ''}`}
+                      className={`h-8 w-8 cursor-pointer text-accent transition-colors ${
+                        i < field.value ? 'fill-current' : ''
+                      }`}
                       onClick={() => field.onChange(i + 1)}
                     />
                   ))}
@@ -107,7 +134,11 @@ function ReviewForm({ setOpen }: { setOpen: (open: boolean) => void }) {
             <FormItem>
               <FormLabel>Your Review</FormLabel>
               <FormControl>
-                <Textarea placeholder="Tell us about your stay..." rows={4} {...field} />
+                <Textarea
+                  placeholder="Tell us about your stay..."
+                  rows={4}
+                  {...field}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -121,6 +152,17 @@ function ReviewForm({ setOpen }: { setOpen: (open: boolean) => void }) {
 
 export default function Reviews() {
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const firestore = useFirestore();
+
+  const reviewsQuery = useMemoFirebase(
+    () =>
+      firestore
+        ? query(collection(firestore, 'reviews'), where('approved', '==', true))
+        : null,
+    [firestore]
+  );
+  const { data: reviews, isLoading } = useCollection(reviewsQuery);
+
   return (
     <section id="reviews" className="bg-background">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
@@ -129,14 +171,16 @@ export default function Reviews() {
             Words from Our Guests
           </h2>
           <p className="mt-4 text-lg text-foreground/80">
-            See what our guests have to say about their experience at Novelyn Suites.
+            See what our guests have to say about their experience at Novelyn
+            Suites.
           </p>
         </div>
 
         <div className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
-          {reviewData.map((review, index) => (
+          {isLoading && <p>Loading reviews...</p>}
+          {reviews?.map((review, index) => (
             <motion.div
-              key={index}
+              key={review.id}
               initial={{ opacity: 0, y: 50 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.3 }}
@@ -146,12 +190,24 @@ export default function Reviews() {
                 <CardHeader>
                   <div className="flex items-center gap-4">
                     <Avatar>
-                      <AvatarImage src={review.avatar} />
-                      <AvatarFallback>{review.name.charAt(0)}</AvatarFallback>
+                      <AvatarImage
+                        src={`https://i.pravatar.cc/150?u=${review.id}`}
+                      />
+                      <AvatarFallback>
+                        {review.customerName.charAt(0)}
+                      </AvatarFallback>
                     </Avatar>
                     <div>
-                      <CardTitle className="text-lg">{review.name}</CardTitle>
-                      <p className="text-sm text-muted-foreground">{review.date}</p>
+                      <CardTitle className="text-lg">
+                        {review.customerName}
+                      </CardTitle>
+                      <p className="text-sm text-muted-foreground">
+                        {review.submissionDate
+                          ? formatDistanceToNow(
+                              review.submissionDate.toDate()
+                            ) + ' ago'
+                          : ''}
+                      </p>
                     </div>
                     <div className="ml-auto">
                       <StarRating rating={review.rating} />
@@ -159,7 +215,9 @@ export default function Reviews() {
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <p className="italic text-foreground/80">"{review.text}"</p>
+                  <p className="italic text-foreground/80">
+                    "{review.comment}"
+                  </p>
                 </CardContent>
               </Card>
             </motion.div>
@@ -176,7 +234,9 @@ export default function Reviews() {
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle className="font-headline text-2xl">Share Your Experience</DialogTitle>
+                <DialogTitle className="font-headline text-2xl">
+                  Share Your Experience
+                </DialogTitle>
               </DialogHeader>
               <ReviewForm setOpen={setIsFormOpen} />
             </DialogContent>
