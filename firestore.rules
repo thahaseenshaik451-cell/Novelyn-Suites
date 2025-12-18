@@ -92,12 +92,13 @@ service cloud.firestore {
     // --------------------------------
 
     /**
-     * @description Manages hotel rooms. All users can read room data, but only admins can create, update, or delete rooms.
+     * @description Manages hotel rooms. All users can read room data.
+     * TEMPORARY: Any signed-in user can create, update, or delete rooms.
      * @path /rooms/{roomId}
      */
     match /rooms/{roomId} {
       allow get, list: if true;
-      allow create, update, delete: if isAdmin();
+      allow create, update, delete: if isSignedIn();
     }
 
     /**
