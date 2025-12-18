@@ -21,10 +21,11 @@ import { useToast } from '@/hooks/use-toast';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
-import { getAuth, signInWithEmailAndPassword } from 'firebase/auth';
-import { useUser } from '@/firebase';
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, User } from 'firebase/auth';
+import { useFirestore, useUser } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
+import { doc, setDoc } from 'firebase/firestore';
 
 const loginSchema = z.object({
   email: z.string().email('Invalid email address.'),
@@ -33,6 +34,7 @@ const loginSchema = z.object({
 
 export default function LoginPage() {
   const auth = getAuth();
+  const firestore = useFirestore();
   const { toast } = useToast();
   const { user, isUserLoading } = useUser();
   const router = useRouter();
@@ -50,24 +52,48 @@ export default function LoginPage() {
       router.push('/admin');
     }
   }, [user, isUserLoading, router]);
+  
+  const updateUserProfile = async (user: User) => {
+    if (!firestore || !user.email) return;
+    const userRef = doc(firestore, 'users', user.uid);
+    await setDoc(userRef, { email: user.email, uid: user.uid }, { merge: true });
+  };
+
 
   async function onSubmit(values: z.infer<typeof loginSchema>) {
     try {
-      await signInWithEmailAndPassword(auth, values.email, values.password);
+      const userCredential = await signInWithEmailAndPassword(auth, values.email, values.password);
+      await updateUserProfile(userCredential.user);
       toast({
         title: 'Login Successful',
         description: "Welcome back! You're being redirected.",
       });
       router.push('/admin');
     } catch (error: any) {
-      toast({
-        variant: 'destructive',
-        title: 'Login Failed',
-        description:
-          error.code === 'auth/invalid-credential'
-            ? 'Invalid email or password.'
-            : 'An unexpected error occurred. Please try again.',
-      });
+      if (error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential') {
+        // If user doesn't exist, create a new account
+        try {
+          const newUserCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
+          await updateUserProfile(newUserCredential.user);
+          toast({
+            title: 'Account Created',
+            description: "Welcome! Your new account has been created.",
+          });
+          router.push('/admin');
+        } catch (signUpError: any) {
+           toast({
+            variant: 'destructive',
+            title: 'Sign-Up Failed',
+            description: signUpError.message || 'Could not create a new account.',
+          });
+        }
+      } else {
+         toast({
+          variant: 'destructive',
+          title: 'Login Failed',
+          description: 'An unexpected error occurred. Please try again.',
+        });
+      }
     }
   }
 
@@ -75,9 +101,9 @@ export default function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-gray-100">
       <Card className="mx-auto max-w-sm">
         <CardHeader>
-          <CardTitle className="text-2xl">Admin Login</CardTitle>
+          <CardTitle className="text-2xl">Admin Login / Sign Up</CardTitle>
           <CardDescription>
-            Enter your email below to login to your account
+            Enter your details below. An account will be created if it doesn&apos;t exist.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -90,7 +116,7 @@ export default function LoginPage() {
                   <FormItem>
                     <FormLabel>Email</FormLabel>
                     <FormControl>
-                      <Input placeholder="m@example.com" {...field} />
+                      <Input placeholder="admin@example.com" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -110,7 +136,7 @@ export default function LoginPage() {
                 )}
               />
               <Button type="submit" className="w-full">
-                Login
+                Login or Sign Up
               </Button>
             </form>
           </Form>
