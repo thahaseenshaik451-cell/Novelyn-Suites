@@ -29,9 +29,6 @@ export default function Header() {
           ))}
         </nav>
         <div className="flex items-center gap-4">
-          <Button asChild className="hidden md:inline-flex">
-            <a href="#booking">Book Now</a>
-          </Button>
           <Sheet open={isMenuOpen} onOpenChange={setIsMenuOpen}>
             <SheetTrigger asChild>
               <Button variant="outline" size="icon" className="md:hidden">

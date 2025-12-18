@@ -21,8 +21,8 @@ export default function Home() {
       </main>
       <Footer />
       <WhatsAppButton phoneNumber="+1234567890" />
-      <div className="fixed bottom-4 right-4 z-40 md:hidden">
-        <Button asChild className="shadow-lg">
+      <div className="fixed bottom-4 right-4 z-40">
+        <Button asChild size="lg" className="shadow-lg animate-fade-in">
           <a href="#booking">Book Now</a>
         </Button>
       </div>

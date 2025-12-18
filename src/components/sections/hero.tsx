@@ -1,5 +1,4 @@
 import Image from 'next/image';
-import { Button } from '@/components/ui/button';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 const heroImage = PlaceHolderImages.find(img => img.id === 'hero-beach');
@@ -20,14 +19,11 @@ export default function Hero() {
       <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-black/20" />
       <div className="relative z-10 flex h-full flex-col items-center justify-center text-center text-white">
         <h1 className="font-headline text-5xl font-bold leading-tight drop-shadow-2xl md:text-7xl lg:text-8xl">
-          Your Seaside Sanctuary
+          Wake Up to the Sound of Waves
         </h1>
         <p className="mt-6 max-w-2xl text-lg text-gray-200 drop-shadow-lg md:text-xl">
-          Escape to Novelyn Suites, where luxury meets the ocean. Unforgettable views, unparalleled comfort.
+          Experience our premium coastal living rooms. Unforgettable views, unparalleled comfort.
         </p>
-        <Button asChild size="lg" className="mt-10 bg-accent text-accent-foreground hover:bg-accent/90">
-          <a href="#booking">Book Your Escape</a>
-        </Button>
       </div>
     </section>
   );
