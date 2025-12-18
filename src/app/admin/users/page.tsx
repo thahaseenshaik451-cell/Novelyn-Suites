@@ -16,8 +16,13 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, doc, setDoc } from 'firebase/firestore';
+import {
+  useCollection,
+  useFirestore,
+  useMemoFirebase,
+  setDocumentNonBlocking,
+} from '@/firebase';
+import { collection, doc } from 'firebase/firestore';
 import { toast } from '@/hooks/use-toast';
 import { ShieldCheck } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -43,23 +48,14 @@ export default function UsersPage() {
     [admins]
   );
 
-  const makeAdmin = async (uid: string, email: string) => {
+  const makeAdmin = (uid: string, email: string) => {
     if (!firestore) return;
-    try {
-      const adminRef = doc(firestore, 'roles_admin', uid);
-      await setDoc(adminRef, { email: email, role: 'admin' });
-      toast({
-        title: 'Success!',
-        description: `${email} has been made an admin.`,
-      });
-    } catch (error) {
-      console.error('Error making admin:', error);
-      toast({
-        variant: 'destructive',
-        title: 'Uh oh!',
-        description: 'Could not make user an admin.',
-      });
-    }
+    const adminRef = doc(firestore, 'roles_admin', uid);
+    setDocumentNonBlocking(adminRef, { email: email, role: 'admin' }, {});
+    toast({
+      title: 'Success!',
+      description: `${email} has been made an admin. Please refresh to see changes.`,
+    });
   };
 
   const isLoading = isLoadingUsers || isLoadingAdmins;

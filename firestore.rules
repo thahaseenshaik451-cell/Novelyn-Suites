@@ -13,6 +13,7 @@
  * - /reviews: Holds user-submitted reviews, which are publicly visible after admin approval.
  * - /roles_admin: A control collection where the existence of a document grants
  *   a user administrative rights across the entire database.
+ * - /users: Stores basic info about all signed-up users.
  *
  * Key Security Decisions:
  * - Admin Role Management: A user is considered an admin if a document exists at
@@ -25,6 +26,7 @@
  *   any data is a privileged action reserved for administrators.
  * - User-Generated Content Moderation: Users can submit reviews, but they are
  *   created with an `approved: false` status. Only admins can update a review
+
  *   to set `approved: true`, preventing users from publishing unmoderated content.
  *
  * Denormalization for Authorization: The primary authorization mechanism is the
@@ -60,6 +62,14 @@ service cloud.firestore {
     function isAdmin() {
       return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
     }
+    
+    /**
+     * Checks if the user is the owner of the document.
+     */
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
 
     /**
      * A robust check for state-changing operations, ensuring the user is an admin
@@ -84,53 +94,53 @@ service cloud.firestore {
     /**
      * @description Manages hotel rooms. All users can read room data, but only admins can create, update, or delete rooms.
      * @path /rooms/{roomId}
-     * @allow (get) Any user, signed in or not, retrieving a single room's details.
-     * @deny (create) A regular authenticated user trying to add a new room.
-     * @principle Public Read with Admin-Only Writes. Core business information is public, but its integrity is protected by restricting modifications to trusted admins.
      */
     match /rooms/{roomId} {
       allow get, list: if true;
-      allow create: if isAdmin();
-      allow update, delete: if isExistingAdmin();
+      allow create, update, delete: if isAdmin();
     }
 
     /**
      * @description Manages bookings. Any signed-in user can create a new booking, but only admins can read, update, or delete existing bookings.
      * @path /bookings/{bookingId}
-     * @allow (create) An authenticated user submitting a new booking request.
-     * @deny (get) A regular user trying to read their own or another booking's details after creation.
-     * @principle Self-Creation for authenticated users, with subsequent management restricted to administrators for privacy and operational control.
      */
     match /bookings/{bookingId} {
-      allow get, list: if isAdmin();
+      allow get, list, update, delete: if isAdmin();
       allow create: if isSignedIn();
-      allow update, delete: if isExistingAdmin();
     }
 
     /**
      * @description Manages customer reviews. All users can read reviews. Signed-in users can submit new reviews, but they are created in an unapproved state. Only admins can modify (e.g., approve) or delete reviews.
      * @path /reviews/{reviewId}
-     * @allow (create) An authenticated user submitting a new review with `approved: false`.
-     * @deny (create) An authenticated user trying to submit a review and self-approve it by setting `approved: true`.
-     * @principle Enforces a content moderation workflow. Users can submit content, but it requires administrative approval before being fully integrated or made public.
      */
     match /reviews/{reviewId} {
       allow get, list: if true;
       allow create: if isSignedIn() && isReviewSubmissionValid();
-      allow update, delete: if isExistingAdmin();
+      allow update, delete: if isAdmin();
     }
 
     /**
-     * @description Manages administrator roles. The existence of a document here grants a user admin privileges. Only existing admins can view or modify the list of administrators.
+     * @description Manages administrator roles. 
+     * TEMPORARILY, any signed-in user can add themselves as an admin. This is to bootstrap the first admin.
+     * After the first admin is created, this rule MUST be changed back to `allow create: if isAdmin();`
      * @path /roles_admin/{adminUserId}
-     * @allow (create) An existing admin adding another user as a new administrator.
-     * @deny (create) A non-admin user attempting to make themselves an administrator.
-     * @principle Secures the security model itself. The ability to grant or revoke administrative access is the highest privilege and is restricted to those who already possess it.
      */
     match /roles_admin/{adminUserId} {
-      allow get, list: if isAdmin();
-      allow create: if isAdmin();
-      allow update, delete: if isExistingAdmin();
+      allow get, list, delete: if isAdmin();
+      // IMPORTANT: TEMPORARY RULE FOR BOOTSTRAPPING
+      allow create: if isOwner(adminUserId);
+    }
+    
+    /**
+     * @description Stores public information about all signed-up users. 
+     * Any user can create their own user document. Only admins can read the full list.
+     * @path /users/{userId}
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId);
+      allow update, delete: if isAdmin();
     }
   }
 }
