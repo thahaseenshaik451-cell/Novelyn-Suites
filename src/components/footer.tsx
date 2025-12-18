@@ -5,9 +5,11 @@ import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Icons } from '@/components/icons';
 
 const footerNavs = [
-  { href: '#rooms', label: 'Our Rooms' },
-  { href: '#booking', label: 'Booking' },
-  { href: '#gallery', label: 'Gallery' },
+  { href: '/rooms', label: 'Our Rooms' },
+  { href: '/gallery', label: 'Gallery' },
+  { href: '/about', label: 'About Us' },
+  { href: '/contact', label: 'Contact' },
+  { href: '/#booking', label: 'Booking' },
 ];
 
 const socialLinks = [

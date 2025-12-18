@@ -5,15 +5,20 @@ import { Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { usePathname } from 'next/navigation';
+import { cn } from '@/lib/utils';
 
 const navLinks = [
-  { href: '#rooms', label: 'Rooms' },
-  { href: '#gallery', label: 'Gallery' },
-  { href: '#contact', label: 'Contact' },
+  { href: '/', label: 'Home' },
+  { href: '/rooms', label: 'Rooms' },
+  { href: '/gallery', label: 'Gallery' },
+  { href: '/about', label: 'About' },
+  { href: '/contact', label: 'Contact' },
 ];
 
 export default function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const pathname = usePathname();
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -23,7 +28,14 @@ export default function Header() {
         </Link>
         <nav className="hidden items-center gap-6 text-sm md:flex">
           {navLinks.map((link) => (
-            <Link key={link.href} href={link.href} className="font-medium text-foreground/60 transition-colors hover:text-foreground">
+            <Link
+              key={link.href}
+              href={link.href}
+              className={cn(
+                'font-medium text-foreground/60 transition-colors hover:text-foreground',
+                pathname === link.href && 'text-primary'
+              )}
+            >
               {link.label}
             </Link>
           ))}
@@ -60,11 +72,14 @@ export default function Header() {
                   ))}
                 </nav>
                 <Button asChild className="mt-auto w-full">
-                  <a href="#booking" onClick={() => setIsMenuOpen(false)}>Book Your Stay</a>
+                  <Link href="/#booking" onClick={() => setIsMenuOpen(false)}>Book Your Stay</Link>
                 </Button>
               </div>
             </SheetContent>
           </Sheet>
+           <Button asChild className="hidden md:flex">
+             <Link href="/#booking">Book Now</Link>
+           </Button>
         </div>
       </div>
     </header>

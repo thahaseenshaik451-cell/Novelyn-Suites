@@ -23,7 +23,9 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection } from 'firebase/firestore';
+import { collection, query, limit } from 'firebase/firestore';
+import { Button } from '../ui/button';
+import Link from 'next/link';
 
 const amenityIcons: Record<Amenity, React.FC<LucideProps>> = {
   wifi: Wifi,
@@ -54,22 +56,26 @@ function RoomCardSkeleton() {
   );
 }
 
-export default function Rooms() {
+export default function Rooms({ featured = false }: { featured?: boolean }) {
   const firestore = useFirestore();
   const roomsQuery = useMemoFirebase(
-    () => (firestore ? collection(firestore, 'rooms') : null),
-    [firestore]
+    () =>
+      firestore
+        ? featured
+          ? query(collection(firestore, 'rooms'), limit(3))
+          : collection(firestore, 'rooms')
+        : null,
+    [firestore, featured]
   );
   const { data: rooms, isLoading } = useCollection(roomsQuery);
 
-  // This is a temporary lookup to associate rooms with images from the placeholder file.
   const getImageForRoom = (roomId: string) => {
     const imageMap: { [key: string]: string } = {
       'deluxe-suite': 'room-deluxe',
       'family-apartment': 'room-family',
       'honeymoon-bungalow': 'room-honeymoon',
     };
-    const imageId = imageMap[roomId] || 'room-deluxe'; // fallback
+    const imageId = imageMap[roomId] || 'room-deluxe';
     return PlaceHolderImages.find((p) => p.id === imageId);
   };
 
@@ -78,11 +84,12 @@ export default function Rooms() {
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
           <h2 className="font-headline text-4xl font-bold text-primary md:text-5xl">
-            Our Luxurious Rooms
+            {featured ? 'Featured Rooms' : 'Our Luxurious Rooms'}
           </h2>
           <p className="mt-4 text-lg text-foreground/80">
-            Each of our rooms is designed to provide you with the utmost
-            comfort and a breathtaking view of the ocean.
+            {featured
+              ? 'A selection of our finest rooms, designed for your ultimate comfort.'
+              : 'Each of our rooms is designed to provide you with the utmost comfort and a breathtaking view of the ocean.'}
           </p>
         </div>
         <div className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
@@ -149,6 +156,13 @@ export default function Rooms() {
             })
           )}
         </div>
+        {featured && (
+           <div className="mt-12 text-center">
+             <Button asChild size="lg">
+               <Link href="/rooms">View All Rooms</Link>
+             </Button>
+           </div>
+         )}
       </div>
     </section>
   );

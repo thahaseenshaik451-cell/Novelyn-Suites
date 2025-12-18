@@ -4,7 +4,6 @@ import Hero from '@/components/sections/hero';
 import Rooms from '@/components/sections/rooms';
 import Booking from '@/components/sections/booking';
 import Gallery from '@/components/sections/gallery';
-import Reviews from '@/components/sections/reviews';
 import WhatsAppButton from '@/components/whatsapp-button';
 import { Button } from '@/components/ui/button';
 
@@ -14,10 +13,9 @@ export default function Home() {
       <Header />
       <main className="flex-1">
         <Hero />
-        <Rooms />
+        <Rooms featured={true} />
         <Booking />
-        <Gallery />
-        <Reviews />
+        <Gallery preview={true} />
       </main>
       <Footer />
       <WhatsAppButton phoneNumber="+1234567890" />

@@ -9,8 +9,10 @@ import { galleryImages } from '@/lib/data';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
+import { Button } from '../ui/button';
+import Link from 'next/link';
 
-export default function Gallery() {
+export default function Gallery({ preview = false }: { preview?: boolean }) {
   const [loading, setLoading] = useState(true);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
 
@@ -19,7 +21,8 @@ export default function Gallery() {
     return () => clearTimeout(timer);
   }, []);
 
-  const imagePlaceholders = galleryImages.map(id => PlaceHolderImages.find(img => img.id === id)).filter(Boolean);
+  const imagesToShow = preview ? galleryImages.slice(0, 4) : galleryImages;
+  const imagePlaceholders = imagesToShow.map(id => PlaceHolderImages.find(img => img.id === id)).filter(Boolean);
 
   const galleryLayout = [
     'col-span-2 row-span-2',
@@ -36,17 +39,17 @@ export default function Gallery() {
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
           <h2 className="font-headline text-4xl font-bold text-primary md:text-5xl">
-            Moments at Novelyn
+            {preview ? 'A Glimpse of Paradise' : 'Moments at Novelyn'}
           </h2>
           <p className="mt-4 text-lg text-foreground/80">
-            Discover the beauty and serenity of our suites and their surroundings.
+            {preview ? 'Explore the beauty that awaits you.' : 'Discover the beauty and serenity of our suites and their surroundings.'}
           </p>
         </div>
         <div className="mx-auto mt-12 max-w-6xl">
           <Dialog>
             <div className="grid auto-rows-[250px] grid-cols-2 gap-4 md:grid-cols-4">
               {loading
-                ? Array.from({ length: 7 }).map((_, index) => (
+                ? Array.from({ length: preview ? 4 : 7 }).map((_, index) => (
                     <Skeleton key={index} className={cn('w-full h-full', galleryLayout[index % galleryLayout.length])} />
                   ))
                 : imagePlaceholders.map((image, index) => (
@@ -79,6 +82,13 @@ export default function Gallery() {
             )}
           </Dialog>
         </div>
+         {preview && (
+           <div className="mt-12 text-center">
+             <Button asChild size="lg">
+               <Link href="/gallery">View Full Gallery</Link>
+             </Button>
+           </div>
+         )}
       </div>
     </section>
   );
