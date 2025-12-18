@@ -1,3 +1,76 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "hero-beach",
+      "description": "Hero section with a beautiful beach and hotel view",
+      "imageUrl": "https://images.unsplash.com/photo-1605581813258-076a6654a37f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxiZWFjaCUyMHJlc29ydHxlbnwwfHx8fDE3NjU5MzQ1ODF8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "beach resort"
+    },
+    {
+      "id": "room-deluxe",
+      "description": "Luxurious deluxe suite with ocean view",
+      "imageUrl": "https://images.unsplash.com/photo-1611892440504-42a792e24d32?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxsdXh1cnklMjBob3RlbCUyMHJvb218ZW58MHx8fHwxNzY1OTgzNTM4fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "luxury hotel room"
+    },
+    {
+      "id": "room-family",
+      "description": "Spacious family apartment with multiple beds",
+      "imageUrl": "https://images.unsplash.com/photo-1654243397456-73da481a623e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxmYW1pbHklMjBob3RlbCUyMHJvb218ZW58MHx8fHwxNzY2MDM4Nzg1fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "family hotel room"
+    },
+    {
+      "id": "room-honeymoon",
+      "description": "Romantic honeymoon bungalow with private pool",
+      "imageUrl": "https://images.unsplash.com/photo-1580628646350-4f8bd2868e1c?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8aG9uZXltb29uJTIwc3VpdGV8ZW58MHx8fHwxNzY2MDM4Nzg1fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "honeymoon suite"
+    },
+    {
+      "id": "gallery-pool",
+      "description": "Infinity pool overlooking the ocean",
+      "imageUrl": "https://images.unsplash.com/photo-1715896027520-41c90b8c5977?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxob3RlbCUyMGluZmluaXR5JTIwcG9vbHxlbnwwfHx8fDE3NjYwMzg3ODV8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "hotel infinity pool"
+    },
+    {
+      "id": "gallery-lobby",
+      "description": "Elegant and modern hotel lobby",
+      "imageUrl": "https://images.unsplash.com/photo-1587702068694-a909ef4aa346?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxob3RlbCUyMGxvYmJ5fGVufDB8fHx8MTc2NjAzODc4NXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "hotel lobby"
+    },
+    {
+      "id": "gallery-beach-sunset",
+      "description": "Sunset view from the hotel's private beach",
+      "imageUrl": "https://images.unsplash.com/photo-1518022525094-218670c9b745?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxiZWFjaCUyMHN1bnNldHxlbnwwfHx8fDE3NjYwMzE1NjF8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "beach sunset"
+    },
+    {
+      "id": "gallery-dining",
+      "description": "Fine dining restaurant at the hotel",
+      "imageUrl": "https://images.unsplash.com/photo-1759027044799-5aed5577f864?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxyZXN0YXVyYW50JTIwZGluaW5nfGVufDB8fHx8MTc2NTkyNzQ2Nnww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "restaurant dining"
+    },
+    {
+      "id": "gallery-suite-view",
+      "description": "View from a suite's balcony",
+      "imageUrl": "https://images.unsplash.com/photo-1604922126665-40b7ccd056d4?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxiYWxjb255JTIwb2NlYW4lMjB2aWV3fGVufDB8fHx8MTc2NjAzODc4NXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "balcony ocean view"
+    },
+    {
+      "id": "gallery-exterior",
+      "description": "Exterior view of Novelyn Suites",
+      "imageUrl": "https://images.unsplash.com/photo-1607320879139-1bb689f6a68f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxob3RlbCUyMGV4dGVyaW9yfGVufDB8fHx8MTc2NTk0OTgzNnww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "hotel exterior"
+    },
+    {
+      "id": "gallery-spa",
+      "description": "Serene spa and wellness center",
+      "imageUrl": "https://images.unsplash.com/photo-1630595271375-5073a6c0638b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8c3BhJTIwd2VsbG5lc3N8ZW58MHx8fHwxNzY1OTg3NjI1fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "spa wellness"
+    },
+    {
+      "id": "map-location",
+      "description": "Placeholder map showing hotel location",
+      "imageUrl": "https://images.unsplash.com/photo-1603466183710-70b84997a93f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxjaXR5JTIwbWFwfGVufDB8fHx8MTc2NTk5Nzk1NXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "city map"
+    }
+  ]
 }
